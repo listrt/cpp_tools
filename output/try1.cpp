@@ -108,7 +108,26 @@ namespace rangtt{
                 long v=writer((char*)b,64);
                 if(v==-1){iserr=true;return *this;}
             #else
-                writer(b,l);
+                writer(b,64);
+            #endif
+            return *this;
+        }
+        template<typename T>
+        inline_rt stdout_rt& bin(T a, decltype(sizeof(0)) c){
+            char b[8 * sizeof(T) + 1] = {};
+            rangtt::bin(a, b);
+            decltype(sizeof(0)) nbits = sizeof(T)<<3;
+
+            if (c > nbits) c = nbits;                        
+            if (c == 0) return *this;
+
+            const char* p = b + (nbits - c);
+            #if always_write_rt == 0
+                if (iserr) return *this;
+                long v = writer(p, c);
+                if (v != (long)c) { iserr = true; return *this; }
+            #else
+                writer(p, c);
             #endif
             return *this;
         }
