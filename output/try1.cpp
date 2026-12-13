@@ -30,8 +30,29 @@
 namespace{
     constexpr char hexlist[]={'0','1','2','3','4','5','6','7','8','9','a','b','c','d','e','f'};
 namespace rangtt{
+    static const char bin_lut[16][5]={
+        "0000","0001","0010","0011",
+        "0100","0101","0110","0111",
+        "1000","1001","1010","1011",
+        "1100","1101","1110","1111"
+    };
+    template<typename T>
+    char* bin(T a, char* buf){
+        const unsigned char* b = (const unsigned char*)&a;
+        char* p = buf;
+        for (int i = (int)sizeof(T) - 1; i >= 0; --i) {
+            const char* hi = bin_lut[b[i] >> 4];
+            const char* lo = bin_lut[b[i] & 0xF];
+            p[0] = hi[0]; p[1] = hi[1]; p[2] = hi[2]; p[3] = hi[3];
+            p[4] = lo[0]; p[5] = lo[1]; p[6] = lo[2]; p[7] = lo[3];
+            p += 8;
+        }
+        *p = '\0';
+        return buf;
+    }
     struct stdout_rt{
         bool iserr=false;
+        int boolstr=0;
         inline_rt decltype(sizeof(0)) put(char c){
             #if always_write_rt==0
                 if(iserr)return 0;
@@ -45,7 +66,7 @@ namespace rangtt{
         inline_rt decltype(sizeof(0)) write(const char* b,decltype(sizeof(0)) l){
             #if always_write_rt==0
                 if(iserr)return 0;
-                int a=writer(b,l);
+                long a=writer(b,l);
                 if(a==-1){iserr=true;return 0;}
             #else
                 writer(b,l);
@@ -65,6 +86,31 @@ namespace rangtt{
                 writer(b,l);
             #endif
             return l;
+        }
+        inline_rt stdout_rt& boolstrf(bool a){
+            boolstr=a;
+            return *this;
+        }
+        inline_rt stdout_rt& clear(){
+            iserr=false;
+            boolstr=0;
+            return *this;
+        }
+        inline_rt bool bad(){
+            return iserr;
+        }
+        template<typename T>
+        inline_rt stdout_rt& bin(T a){
+            char b[65]={};
+            rangtt::bin(a,(char*)b);
+            #if always_write_rt==0
+                if(iserr)return *this;
+                long a=writer(b,l);
+                if(a==-1){iserr=true;return *this;}
+            #else
+                writer(b,l);
+            #endif
+            return *this;
         }
     };
     inline_rt char* lltoa(long long val, char* buf){
@@ -412,8 +458,12 @@ namespace rangtt{
 
     stdout_rt outrt{};
     inline_rt stdout_rt& operator<<(stdout_rt& a,bool b){
-        if(b) a.put('1');
-        else a.put('0');
+        switch(a.boolstr<<1+b){
+            case 0:a.put('0');         break;
+            case 1:a.put('1');         break;
+            case 2:a.write("false",5); break;
+            case 3:a.write("true",4);  break;
+        }
         return a;
     }
     inline_rt stdout_rt& operator<<(stdout_rt& a,char b){
