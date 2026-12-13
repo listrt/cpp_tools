@@ -105,8 +105,8 @@ namespace rangtt{
             rangtt::bin(a,(char*)b);
             #if always_write_rt==0
                 if(iserr)return *this;
-                long a=writer(b,l);
-                if(a==-1){iserr=true;return *this;}
+                long v=writer((char*)b,64);
+                if(v==-1){iserr=true;return *this;}
             #else
                 writer(b,l);
             #endif
